@@ -108,6 +108,14 @@ export class LearningCoach {
       const trendingTopics = this.identifyTrendingTopics(data.news.headlines);
       const recommendedLearning = this.selectLearningGoal(trendingTopics);
 
+      // Generate reasoning for the recommendation
+      const reasoning = await this.generateReasoning(
+        headlines, 
+        trendingTopics, 
+        recommendedLearning, 
+        analysis
+      );
+
       return {
         dailyGoal: recommendedLearning.goal,
         resource: {
@@ -117,7 +125,7 @@ export class LearningCoach {
         },
         difficulty: recommendedLearning.difficulty,
         timeEstimate: recommendedLearning.timeEstimate,
-        reasoning: this.generateReasoning(trendingTopics, recommendedLearning),
+        reasoning: reasoning,
         alternativeGoals: this.getAlternatives(trendingTopics, recommendedLearning),
         createdAt: new Date().toISOString()
       };
@@ -168,17 +176,23 @@ export class LearningCoach {
 
   async generateReasoning(headlines, trendingTopics, selectedGoal, analysis) {
     try {
-      if (!Array.isArray(trendingTopics) || trendingTopics.length === 0 || !selectedGoal || !selectedGoal.goal) {
-        throw new Error('Missing trending topics or learning goal for reasoning');
-      }
-      const newsContext = Array.isArray(trendingTopics) ? trendingTopics.join(', ') : '';
-      const analysisContext = analysis && analysis.marketOutlook ? analysis.marketOutlook : '';
+      // Provide fallback values if data is missing
+      const topics = Array.isArray(trendingTopics) && trendingTopics.length > 0 
+        ? trendingTopics 
+        : ['AI', 'Machine Learning', 'Web Development'];
+      
+      const goal = selectedGoal && selectedGoal.goal 
+        ? selectedGoal 
+        : { goal: 'Learn modern web development' };
+      
+      const newsContext = topics.join(', ');
+      const analysisContext = analysis && analysis.marketOutlook ? analysis.marketOutlook : 'Growing demand for tech skills';
 
       const prompt = `Explain in 1-2 sentences why this learning goal is relevant based on today's tech news:
 
 TODAY'S NEWS: ${newsContext}
 MARKET ANALYSIS: ${analysisContext}
-LEARNING GOAL: ${selectedGoal.goal}
+LEARNING GOAL: ${goal.goal}
 
 Provide a compelling, specific reason why this learning goal is timely and valuable:`;
 
