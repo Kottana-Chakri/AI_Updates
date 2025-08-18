@@ -19,6 +19,16 @@ app.use(express.json());
 const crewSystem = new CrewSystem();
 const digestStorage = new DigestStorage();
 
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+    version: process.env.npm_package_version || '1.0.0',
+    uptime: process.uptime()
+  });
+});
+
 // Routes
 app.get('/api/digest/latest', async (req, res) => {
   try {
