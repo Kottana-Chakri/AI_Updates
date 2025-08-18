@@ -8,8 +8,9 @@ import { config } from './config';
 
 function App() {
   const [currentView, setCurrentView] = useState<'dashboard' | 'digest' | 'generate'>('dashboard');
-  const [latestDigest, setLatestDigest] = useState(null);
+  const [latestDigest, setLatestDigest] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [backendAvailable, setBackendAvailable] = useState(true);
 
   useEffect(() => {
     fetchLatestDigest();
@@ -21,9 +22,69 @@ function App() {
       if (response.ok) {
         const digest = await response.json();
         setLatestDigest(digest);
+        setBackendAvailable(true);
+      } else {
+        setBackendAvailable(false);
+        // Set demo data when backend is not available
+        setLatestDigest({
+          id: 'demo-1',
+          title: 'AI Daily Digest - Demo Mode',
+          summary: 'This is a demo version of the AI Daily Digest. The backend is currently not deployed.',
+          timestamp: new Date().toISOString(),
+          content: {
+            techNews: [
+              {
+                title: 'Demo: Latest AI Breakthroughs',
+                summary: 'This is demo content showing how the digest would look.',
+                source: 'Demo Source'
+              }
+            ],
+            insights: [
+              {
+                title: 'Demo Insight',
+                description: 'This shows how AI-generated insights would appear.'
+              }
+            ],
+            learningRecommendations: [
+              {
+                title: 'Demo Learning Path',
+                description: 'This demonstrates personalized learning recommendations.'
+              }
+            ]
+          }
+        });
       }
     } catch (error) {
       console.error('Error fetching latest digest:', error);
+      setBackendAvailable(false);
+      // Set demo data when backend is not available
+      setLatestDigest({
+        id: 'demo-1',
+        title: 'AI Daily Digest - Demo Mode',
+        summary: 'This is a demo version of the AI Daily Digest. The backend is currently not deployed.',
+        timestamp: new Date().toISOString(),
+        content: {
+          techNews: [
+            {
+              title: 'Demo: Latest AI Breakthroughs',
+              summary: 'This is demo content showing how the digest would look.',
+              source: 'Demo Source'
+            }
+          ],
+          insights: [
+            {
+              title: 'Demo Insight', 
+              description: 'This shows how AI-generated insights would appear.'
+            }
+          ],
+          learningRecommendations: [
+            {
+              title: 'Demo Learning Path',
+              description: 'This demonstrates personalized learning recommendations.'
+            }
+          ]
+        }
+      });
     }
   };
 
@@ -32,7 +93,43 @@ function App() {
     setCurrentView('generate');
     
     try {
-      // Start generation
+      if (!backendAvailable) {
+        // Demo mode - simulate generation
+        setTimeout(() => {
+          setLatestDigest({
+            id: 'demo-2',
+            title: 'AI Daily Digest - New Demo Generation',
+            summary: 'This demonstrates the digest generation process in demo mode.',
+            timestamp: new Date().toISOString(),
+            content: {
+              techNews: [
+                {
+                  title: 'Demo: AI Revolution Continues',
+                  summary: 'Simulated fresh content showing new developments.',
+                  source: 'Demo Tech News'
+                }
+              ],
+              insights: [
+                {
+                  title: 'Demo Market Analysis',
+                  description: 'This shows how real-time analysis would appear.'
+                }
+              ],
+              learningRecommendations: [
+                {
+                  title: 'Updated Learning Path',
+                  description: 'Fresh recommendations based on latest trends.'
+                }
+              ]
+            }
+          });
+          setCurrentView('digest');
+          setIsGenerating(false);
+        }, 3000);
+        return;
+      }
+
+      // Real backend call
       const response = await fetch(`${config.api.baseUrl}/api/digest/generate`, {
         method: 'POST'
       });
@@ -41,9 +138,24 @@ function App() {
         const newDigest = await response.json();
         setLatestDigest(newDigest);
         setCurrentView('digest');
+      } else {
+        throw new Error('Failed to generate digest');
       }
     } catch (error) {
       console.error('Error generating digest:', error);
+      // Fallback to demo mode on error
+      setLatestDigest({
+        id: 'demo-error',
+        title: 'AI Daily Digest - Demo Mode (Backend Unavailable)',
+        summary: 'The backend service is currently unavailable. This is demo content.',
+        timestamp: new Date().toISOString(),
+        content: {
+          techNews: [{ title: 'Demo Content', summary: 'Backend unavailable', source: 'Demo' }],
+          insights: [{ title: 'Demo', description: 'Backend connection failed' }],
+          learningRecommendations: [{ title: 'Demo', description: 'Please try again later' }]
+        }
+      });
+      setCurrentView('digest');
     } finally {
       setIsGenerating(false);
     }
@@ -79,6 +191,25 @@ function App() {
           </div>
         </div>
       </header>
+
+      {/* Demo Mode Banner */}
+      {!backendAvailable && (
+        <div className="bg-orange-100 border-l-4 border-orange-500 p-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center">
+              <div className="flex-shrink-0">
+                <Brain className="h-5 w-5 text-orange-400" />
+              </div>
+              <div className="ml-3">
+                <p className="text-sm text-orange-700">
+                  <strong>Demo Mode:</strong> Backend services are currently unavailable. 
+                  This is a demonstration of the frontend interface with sample data.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
