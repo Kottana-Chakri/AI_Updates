@@ -12,8 +12,17 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:3000'],
+  credentials: true
+}));
 app.use(express.json());
+
+// Request logging middleware
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+  next();
+});
 
 // Initialize systems
 const crewSystem = new CrewSystem();
@@ -21,12 +30,19 @@ const digestStorage = new DigestStorage();
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
+  console.log('Health check endpoint called');
   res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
     version: process.env.npm_package_version || '1.0.0',
     uptime: process.uptime()
   });
+});
+
+// Test endpoint
+app.get('/api/test', (req, res) => {
+  console.log('Test endpoint called');
+  res.json({ message: 'Backend is working!', timestamp: new Date().toISOString() });
 });
 
 // Routes
@@ -59,6 +75,16 @@ app.post('/api/digest/generate', async (req, res) => {
   } catch (error) {
     console.error('Error generating digest:', error);
     res.status(500).json({ error: 'Failed to generate digest' });
+  }
+});
+
+app.get('/api/digest/status', async (req, res) => {
+  try {
+    const status = crewSystem.getStatus();
+    res.json(status);
+  } catch (error) {
+    console.error('Error fetching status:', error);
+    res.status(500).json({ error: 'Failed to fetch status' });
   }
 });
 

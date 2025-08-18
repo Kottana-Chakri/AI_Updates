@@ -11,6 +11,7 @@ function App() {
   const [latestDigest, setLatestDigest] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [backendAvailable, setBackendAvailable] = useState(true);
+  const [generationStatus, setGenerationStatus] = useState<any>(null);
 
   useEffect(() => {
     fetchLatestDigest();
@@ -88,9 +89,29 @@ function App() {
     }
   };
 
+  const pollGenerationStatus = async () => {
+    if (!isGenerating) return;
+    
+    try {
+      const response = await fetch(`${config.api.baseUrl}/api/digest/status`);
+      if (response.ok) {
+        const status = await response.json();
+        setGenerationStatus(status);
+        
+        // Continue polling if still generating
+        if (status.isRunning) {
+          setTimeout(pollGenerationStatus, 1000);
+        }
+      }
+    } catch (error) {
+      console.error('Error polling status:', error);
+    }
+  };
+
   const generateNewDigest = async () => {
     setIsGenerating(true);
     setCurrentView('generate');
+    setGenerationStatus(null);
     
     try {
       if (!backendAvailable) {
@@ -129,6 +150,9 @@ function App() {
         return;
       }
 
+      // Start status polling
+      setTimeout(pollGenerationStatus, 500);
+
       // Real backend call
       const response = await fetch(`${config.api.baseUrl}/api/digest/generate`, {
         method: 'POST'
@@ -138,11 +162,13 @@ function App() {
         const newDigest = await response.json();
         setLatestDigest(newDigest);
         setCurrentView('digest');
+        console.log('Generated digest:', newDigest);
       } else {
-        throw new Error('Failed to generate digest');
+        throw new Error(`Failed to generate digest: ${response.status}`);
       }
     } catch (error) {
       console.error('Error generating digest:', error);
+      setBackendAvailable(false);
       // Fallback to demo mode on error
       setLatestDigest({
         id: 'demo-error',
@@ -158,6 +184,7 @@ function App() {
       setCurrentView('digest');
     } finally {
       setIsGenerating(false);
+      setGenerationStatus(null);
     }
   };
 
@@ -228,7 +255,7 @@ function App() {
         {currentView === 'generate' && (
           <GenerationProgress 
             isGenerating={isGenerating}
-            status={null}
+            status={generationStatus}
           />
         )}
       </main>

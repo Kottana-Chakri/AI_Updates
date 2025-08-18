@@ -14,6 +14,8 @@ export class DigestWriter {
 
   async execute(data) {
     try {
+      console.log('DigestWriter received data:', JSON.stringify(data, null, 2));
+      
       if (!data || !data.news || !data.analysis || !data.learning) {
         throw new Error('Incomplete data provided for digest generation');
       }
@@ -21,6 +23,9 @@ export class DigestWriter {
         throw new Error('No valid news headlines array provided for digest generation');
       }
       const digest = await this.synthesizeDigest(data);
+      
+      console.log('DigestWriter generated digest:', digest);
+      
       return {
         title: `${this.template.greeting} — ${this.formatDate(new Date())}`,
         content: digest,

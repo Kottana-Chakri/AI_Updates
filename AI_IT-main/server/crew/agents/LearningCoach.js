@@ -101,22 +101,43 @@ export class LearningCoach {
 
   async execute(data) {
     try {
+      console.log('LearningCoach: Starting execution with data:', data?.news ? 'News data available' : 'No news data');
+      
       if (!data || !data.news || !data.news.headlines || !Array.isArray(data.news.headlines)) {
         throw new Error('No valid news headlines array provided for learning recommendations');
       }
 
-      const trendingTopics = this.identifyTrendingTopics(data.news.headlines);
+      const headlines = data.news.headlines;
+      const trendingTopics = this.identifyTrendingTopics(headlines);
       const recommendedLearning = this.selectLearningGoal(trendingTopics);
+      const analysis = data.analysis || {};
 
-      // Generate reasoning for the recommendation
-      const reasoning = await this.generateReasoning(
-        headlines, 
-        trendingTopics, 
-        recommendedLearning, 
-        analysis
-      );
+      console.log('LearningCoach: Generated trending topics:', trendingTopics);
+      console.log('LearningCoach: Selected learning goal:', recommendedLearning?.goal);
 
-      return {
+      // Generate reasoning for the recommendation with timeout
+      let reasoning;
+      try {
+        const reasoningPromise = this.generateReasoning(
+          headlines, 
+          trendingTopics, 
+          recommendedLearning, 
+          analysis
+        );
+        
+        // Add 30 second timeout
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Reasoning generation timeout')), 30000)
+        );
+        
+        reasoning = await Promise.race([reasoningPromise, timeoutPromise]);
+        console.log('LearningCoach: Generated reasoning successfully');
+      } catch (error) {
+        console.error('LearningCoach: Failed to generate reasoning, using fallback:', error);
+        reasoning = `Based on current tech trends, this learning goal aligns with industry demands and will enhance your professional development.`;
+      }
+
+      const result = {
         dailyGoal: recommendedLearning.goal,
         resource: {
           title: recommendedLearning.resource,
@@ -129,6 +150,9 @@ export class LearningCoach {
         alternativeGoals: this.getAlternatives(trendingTopics, recommendedLearning),
         createdAt: new Date().toISOString()
       };
+
+      console.log('LearningCoach: Execution completed successfully');
+      return result;
 
     } catch (error) {
       console.error('Error in LearningCoach:', error);

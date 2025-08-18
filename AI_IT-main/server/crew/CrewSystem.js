@@ -40,7 +40,25 @@ export class CrewSystem {
       
       // Step 3: Generate learning recommendations (75% progress)
       this.updateStatus('Creating personalized learning recommendations...', 75);
-      const learningData = await this.agents.coach.execute({ news: newsData, analysis: analysisData });
+      let learningData;
+      try {
+        learningData = await this.agents.coach.execute({ news: newsData, analysis: analysisData });
+      } catch (error) {
+        console.error('LearningCoach failed, using fallback data:', error);
+        learningData = {
+          dailyGoal: "Stay updated with AI and technology trends",
+          resource: {
+            title: "General Tech Learning",
+            url: "https://developer.mozilla.org/",
+            description: "Continue learning modern web development and AI concepts"
+          },
+          difficulty: "Intermediate",
+          timeEstimate: "30 minutes",
+          reasoning: "Based on current tech trends, staying updated with AI developments is crucial for career advancement.",
+          alternativeGoals: ["Learn React", "Study Machine Learning", "Practice DevOps"],
+          createdAt: new Date().toISOString()
+        };
+      }
       
       // Step 4: Write final digest (100% progress)
       this.updateStatus('Synthesizing final daily digest...', 100);
