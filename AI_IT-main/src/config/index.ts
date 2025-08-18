@@ -1,6 +1,7 @@
 export const config = {
   api: {
-    baseUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001',
+    baseUrl: import.meta.env.VITE_API_BASE_URL || 
+             (import.meta.env.PROD ? 'https://your-backend-url.vercel.app' : 'http://localhost:3001'),
     timeout: 30000,
   },
   app: {

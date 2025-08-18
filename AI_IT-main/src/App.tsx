@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { DigestViewer } from './components/DigestViewer';
 import { GenerationProgress } from './components/GenerationProgress';
 import { Navigation } from './components/Navigation';
 import { Brain, Zap } from 'lucide-react';
+import { config } from './config';
 
 function App() {
   const [currentView, setCurrentView] = useState<'dashboard' | 'digest' | 'generate'>('dashboard');
   const [latestDigest, setLatestDigest] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generationStatus, setGenerationStatus] = useState(null);
 
   useEffect(() => {
     fetchLatestDigest();
@@ -17,7 +17,7 @@ function App() {
 
   const fetchLatestDigest = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/digest/latest');
+      const response = await fetch(`${config.api.baseUrl}/api/digest/latest`);
       if (response.ok) {
         const digest = await response.json();
         setLatestDigest(digest);
@@ -33,7 +33,7 @@ function App() {
     
     try {
       // Start generation
-      const response = await fetch('http://localhost:3001/api/digest/generate', {
+      const response = await fetch(`${config.api.baseUrl}/api/digest/generate`, {
         method: 'POST'
       });
       
@@ -97,7 +97,7 @@ function App() {
         {currentView === 'generate' && (
           <GenerationProgress 
             isGenerating={isGenerating}
-            status={generationStatus}
+            status={null}
           />
         )}
       </main>
